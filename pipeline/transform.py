@@ -64,6 +64,14 @@ def transform(raw: list[dict]) -> pd.DataFrame:
         except Exception as exc:
             logger.warning(f"[TRANSFORM] Skipped a record due to error: {exc}")
 
+    if not records:
+        logger.warning("[TRANSFORM] No records produced — returning empty DataFrame.")
+        return pd.DataFrame(columns=[
+            "country_name", "official_name", "capital", "subregion",
+            "population", "area_km2", "population_density", "languages",
+            "currencies", "timezones", "landlocked", "un_member", "flag_emoji",
+        ])
+
     df = pd.DataFrame(records).sort_values("population", ascending=False).reset_index(drop=True)
     logger.info(f"[TRANSFORM] Produced {len(df)} clean records with {len(df.columns)} columns.")
     return df
@@ -77,20 +85,28 @@ def validate(df: pd.DataFrame) -> bool:
         True if all checks pass, False otherwise.
     """
     logger.info("[VALIDATE] Running data quality checks...")
-
-    checks = {
-        "Non-empty dataset":             len(df) > 0,
-        "Required columns present":      {"country_name", "population", "area_km2"}.issubset(df.columns),
-        "No null country names":         df["country_name"].notna().all(),
-        "Population values non-negative": (df["population"] >= 0).all(),
-        "Area values non-negative":       (df["area_km2"] >= 0).all(),
-    }
-
     passed = True
-    for check, result in checks.items():
+
+    def check(label: str, result: bool) -> bool:
         icon = "✅" if result else "❌"
-        logger.info(f"  {icon} {check}")
-        if not result:
-            passed = False
+        logger.info(f"  {icon} {label}")
+        return result
+
+    # Guard 1: must have rows
+    if not check("Non-empty dataset", len(df) > 0):
+        return False
+
+    # Guard 2: required columns must exist before we try to access them
+    required = {"country_name", "population", "area_km2"}
+    if not check("Required columns present", required.issubset(df.columns)):
+        return False
+
+    # Column-level checks (safe now that we know columns exist)
+    if not check("No null country names",          df["country_name"].notna().all()):
+        passed = False
+    if not check("Population values non-negative", (df["population"] >= 0).all()):
+        passed = False
+    if not check("Area values non-negative",       (df["area_km2"] >= 0).all()):
+        passed = False
 
     return passed
