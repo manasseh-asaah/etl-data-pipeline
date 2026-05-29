@@ -1,5 +1,9 @@
 # 🔄 African Countries ETL Pipeline
 
+![CI](https://github.com/manasseh-asaah/etl-data-pipeline/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 A modular **Extract → Transform → Load (ETL)** pipeline that ingests live African country data from a public REST API, applies data quality transformations, loads the result into a **SQLite** database, and runs analytical **SQL** queries — all in a single command.
 
 ## 🏗️ Pipeline Architecture
